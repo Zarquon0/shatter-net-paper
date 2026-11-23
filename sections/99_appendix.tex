@@ -1,0 +1,484 @@
+% =====================================================================
+% APPENDIX
+% main.tex issues \appendix before \input{sections/99_appendix}, so the
+% \section commands below are lettered appendices (A, B, C, ...).
+%
+% Where a value was inferred, ambiguous, or missing, an inline
+% \noindent\textbf{[NOTE: ...]} block flags it for the author instead of
+% a silently invented number.
+% =====================================================================
+
+\section{Base Architecture}
+\label{app:matd3}
+
+\subsection{Our MATD3 implementation}
+
+Our base is MATD3: MADDPG-style multi-agent TD3 with all three TD3 mechanisms ---
+clipped double-$Q$ (minimum over the critic pair when forming the target), target
+policy smoothing (\(\text{clip}(\mathcal{N}(0,\sigma_{\text{policy}}\cdot
+\text{scale}), \pm c\cdot\text{scale})\) added to target actions), and delayed
+policy updates (\texttt{policy\_freq}~$=2$). A single shared centralized twin
+critic scores the whole team under a shared team reward, and each agent has its
+own actor over its local observation slice.
+
+The actor is a per-agent MLP,
+\([\,o_i\,] \rightarrow 256 \rightarrow 256 \rightarrow \tanh \rightarrow
+\text{action scale}\), with ReLU hidden activations, no layer normalization and
+no gradient clipping. Full parameter sharing (FuPS) is one such head aliased $N$
+times; no sharing (NoPS) instantiates $N$ heads. The critic is a single
+centralized MLP,
+\([\,\text{stacked agent observations},\ \text{joint action}\,] \rightarrow 256
+\rightarrow 256 \rightarrow 1\), producing a scalar team $Q$, and is always
+shared; every parameter-sharing strategy in this paper varies only the actor.
+
+Hyperparameters are listed in \Cref{tab:matd3-hparams}.
+
+\begin{table}[t]
+\centering
+\small
+\caption{MATD3 base hyperparameters, identical across every strategy,
+environment and seed reported in this paper.}
+\label{tab:matd3-hparams}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Knob & Value \\
+\midrule
+Actor learning rate            & $5\times10^{-4}$ \\
+Critic learning rate           & $1\times10^{-3}$ \\
+Optimizer                      & Adam \\
+Hidden sizes (actor, critic)   & $[256, 256]$ \\
+Batch size                     & 1000 \\
+Replay buffer                  & $10^{6}$ \\
+Discount $\gamma$              & 0.99 \\
+Polyak $\tau$                  & 0.005 \\
+Target policy noise / clip     & 0.2 / 0.5 ($\times$ action scale) \\
+Policy delay                   & 2 \\
+Exploration noise              & 0.1 ($\times$ action scale) \\
+$n$-step return                & 5 \\
+Critics                        & 2 \\
+Warmup (random) steps          & 10{,}000 \\
+Train interval / updates       & 50 env steps / 1 update \\
+Gradient clipping              & off \\
+Observation normalization      & off \\
+Actor-update scheme            & \texttt{ma\_joint} \\
+Episode limit                  & 1000 \\
+Total env steps                & $10^{7}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Differences from the HARL implementation}
+
+Kaleidoscope and Prism benchmark their parameter-sharing mechanisms on an
+algorithm they call ``MATD3,'' which is in fact \textsc{HARL}'s
+\texttt{MATD3(HATD3(HADDPG))} variant together with its off-policy multi-agent
+runner, not textbook MATD3. Prism releases no code but adopts Kaleidoscope's
+configuration, so Kaleidoscope's \textsc{HARL} fork is the authoritative
+reference for both, and we audited our pipeline against its vendored code and
+tuned configs. \Cref{tab:fidelity} enumerates the material deviations; Prism-side
+claims are inferred from the shared \textsc{HARL} lineage rather than verified
+against Prism's own implementation.
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\caption{Deviations of our MATD3 pipeline from the setups Kaleidoscope and Prism
+ran. ``Theirs'' = Kaleidoscope's vendored code and tuned configs plus Prism's
+reported tables.}
+\label{tab:fidelity}
+\begin{tabular}{@{}lp{0.14\textwidth}p{0.24\textwidth}p{0.20\textwidth}p{0.24\textwidth}@{}}
+\toprule
+\# & Area & Theirs & Ours & Rationale \\
+\midrule
+D1 & Environment version &
+     MaMuJoCo fork over Gym \texttt{-v2} envs (\texttt{mujoco-py}, old engine) &
+     Gymnasium-Robotics \texttt{mamujoco\_v1} over \texttt{-v5} envs &
+     Absolute returns not comparable with their figures; within-paper comparisons
+     unaffected. \\
+D2 & Actor observations &
+     Full global observation plus one-hot agent ID, vector-normalized
+     (\texttt{agent\_obsk:\,0} is dead code) &
+     True \texttt{agent\_obsk}$=0$ local slices; no agent ID; no normalization &
+     Deliberate: per-agent observation separation is what makes a
+     parameter-sharing study meaningful; we break symmetry through observation
+     content, not a one-hot ID. \\
+D3 & Critic state input &
+     Full single-agent observation, vector-normalized, replicated per agent &
+     Concatenation of per-agent (padded) local slices, unnormalized &
+     Follows from D2's local-observation choice. \\
+D4 & $n$-step horizon &
+     Prism's table: 5. Kaleidoscope's configs: per-environment (5--25) &
+     Flat $n$-step $=5$ &
+     Matches Prism's table rather than per-environment tuning. \\
+D5 & Critic ensemble &
+     Table value 5, realized as Kaleidoscope's masked ensemble &
+     2 independent twin critics &
+     The 5-ensemble is part of Kaleidoscope's own method; 2 chosen for
+     compute/simplicity. \\
+D6 & Rollout collection &
+     10 parallel environments, one update per 50 environment steps &
+     Single environment, one update per 50 environment steps &
+     Update ratio matched exactly; per-batch data correlation differs. \\
+D7 & Evaluation protocol &
+     40 episodes/point; 5-seed IQM curves &
+     5 episodes/point; 20 seeds; score $=$ mean return over final $10^{6}$ steps &
+     Noisier per point, but four times the seeds. \\
+D8 & Actor-update granularity &
+     \textsc{HARL} MA runner: one optimizer step \emph{per agent} &
+     \texttt{ma\_joint}: $N$ per-agent losses summed into one backward and one
+     Adam step &
+     \shatternet needs a joint backward for consensus; applied uniformly, so
+     results must never be mixed across the two schemes. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Verified to match Kaleidoscope's code and configs exactly: actor and critic
+learning rates, $[256,256]$ ReLU MLPs with $\tanh$ output, batch size 1000,
+buffer $10^{6}$, $\gamma=0.99$, $\tau=0.005$, policy noise 0.2, noise clip 0.5,
+policy delay 2, exploration noise 0.1, absence of gradient clipping, 10k warmup
+steps, proper-time-limit bootstrapping, episode limit 1000, shared team reward,
+$10^{7}$ total steps, and a single shared centralized twin critic.
+
+\section{Environment Descriptions}
+\label{app:envs}
+
+All environments are MaMuJoCo scenarios evaluated at \texttt{agent\_obsk}$=0$,
+so each agent observes only the joints it controls plus the body's global
+(root) node. Where native per-agent observation widths differ, slices are
+zero-padded to $F_{\max}$ so that a shared actor can consume them.
+
+\subsection{Standard scenarios}
+
+\Cref{tab:std-envs} summarizes every body we use, both stock MaMuJoCo
+scenarios and the four custom environments introduced in \Cref{sec:custom-envs}.
+Walker2d-3x2 and Coupled-HalfCheetah-4x3 are stock bodies under
+\emph{non-default} agent factorizations that MaMuJoCo does not ship; they are
+constructed in our environment wrapper from the shipped partitionings.
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\caption{Environments used in this paper: stock MaMuJoCo scenarios (top) and the
+custom bodies of \Cref{sec:custom-envs} (bottom).}
+\label{tab:std-envs}
+\begin{tabular}{@{}llp{0.23\textwidth}p{0.30\textwidth}@{}}
+\toprule
+Scenario & Agents $\times$ joints & Decomposition & Notes \\
+\midrule
+HalfCheetah-6x1 & $6\times1$ &
+  One agent per actuated joint &
+  Stock; limbs differ in geometry/gear (heterogeneous, low agent count). \\
+Walker2d-3x2 & $3\times2$ &
+  One agent per symmetric left/right joint pair &
+  Non-default factorization built from the shipped \texttt{2x3}. \\
+Ant-4x2 & $4\times2$ &
+  One agent per leg (hip + ankle) &
+  Stock; legs geometrically identical (homogeneous, low agent count). \\
+Coupled-HalfCheetah-4x3 & $4\times3$ &
+  Two tendon-linked cheetahs; one agent per leg &
+  Non-default factorization (ships only \texttt{1p1}); widths $(22,16,22,16)$
+  padded to 22. See tendon remark below. \\
+Swimmer-24x1 & $24\times1$ &
+  One agent per rotor joint of a 24-joint planar chain &
+  Procedurally generated (\texttt{ManySegmentSwimmer}); homogeneous. Wrapper
+  restores planar-root globals that upstream omits. \\
+Ant-24x1 & $24\times1$ &
+  One agent per joint of a 24-joint segmented ant &
+  Procedurally generated (\texttt{ManySegmentAnt}); \texttt{ctrl\_cost\_weight}
+  rescaled to $1/24$ so control cost does not grow with segment count. \\
+\midrule
+GradientCentipede-17x1 & $17\times1$ &
+  10 leg joints + 7 spine hinges on an 8-segment tapering chain &
+  Custom; joints vary smoothly in scale/gear/range (smooth heterogeneity). \\
+Mixed-Morphology-Walker-17x1 & $17\times1$ &
+  17 single-joint agents spanning 7 distinct joint archetypes &
+  Custom; agents differ structurally, not just in scale (discrete
+  heterogeneity). \\
+FootedStrider-16x1 & $16\times1$ &
+  One agent per joint of eight two-DOF stick legs &
+  Custom (Ant-v5 base); crossed strength gradients make front legs hip-powered
+  and back legs foot-powered (structural heterogeneity). \\
+Squid-20x1 & $20\times1$ &
+  One agent per joint of ten two-joint tentacles &
+  Custom fluid swimmer; identical tentacles (homogeneous). Clipped forward
+  reward $+$ stillness penalty defeats the FuPS freeze trap. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Custom environments}
+\label{sec:custom-envs}
+
+Early experimentation on stock MaMuJoCo scenarios showed that differences between
+PS strategies are hard to resolve at small agent counts. The standard set offers
+only four high-agent-count bodies: Humanoid, Humanoid Standup, ManySegmentSwimmer,
+and ManySegmentAnt. The two Humanoid bodies (up to 17 agents) were our initial
+candidates for a heterogeneous, high-agent-count environment, while
+ManySegmentSwimmer and ManySegmentAnt (agent count set by the number of segments)
+were candidates for a homogeneous one.
+
+The Humanoid body, however, suffers from an issue that makes its results hard to
+interpret: strong bimodality. On Humanoid-17x1 (\Cref{fig:humanoid-bimodality}),
+seeds either ``take off'' into a locomoting gait ($\sim$4000 return) or stay
+``stuck'' near the initial pose ($\sim$250), with little mass in between. Which
+cluster a seed lands in has little to do with its parameter sharing --- FuPS and
+NoPS split across the two clusters alike --- so we set the Humanoid bodies aside.
+
+We set aside ManySegmentSwimmer for a different reason: the FuPS freeze trap.
+When positive reward is hard to come by early on, agents can ``freeze'' --- stop
+acting altogether to avoid incurring penalties --- and under FuPS all agents freeze
+simultaneously, halting learning entirely. ManySegmentSwimmer is a body in which
+this is particularly acute: as \Cref{fig:swimmer-eval} shows, FuPS collapses to a
+frozen policy while NoPS and \shatternet both learn to swim. \shatternet recovers,
+but we chose to study it on homogeneous bodies where the freeze pathology is less
+dominant, so that FuPS is a genuine competitor rather than a degenerate one.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/humanoid_bimodality.png}
+\caption{Humanoid-17x1 per-seed final returns on FuPS and NoPS, illustrating a take-off/stuck bimodality. Both strategies populate both
+clusters, indicating the bimodality is a property of the environment rather than of the
+sharing strategy.}
+\label{fig:humanoid-bimodality}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/swimmer_eval_iqm.png}
+\caption{ManySegmentSwimmer-24x1 eval returns (IQM, 95\% bootstrap CI over seeds).
+FuPS freezes in place and never gets moving, while NoPS and \shatternet both learn
+to swim and finish statistically tied: the body exposes the FuPS freeze trap but does
+not separate \shatternet from independent learning, so it is reported here rather
+than in the main results.}
+\label{fig:swimmer-eval}
+\end{figure}
+
+To obtain high-agent-count bodies that avoid the Humanoid and Swimmer pathologies
+above --- and whose heterogeneity we could dial from near-homogeneous to strongly
+structural --- we built four custom bodies, each generated parametrically from a
+compact body specification with one agent per actuated joint. GradientCentipede and
+Mixed-Morphology-Walker are planar chains run through a \texttt{HalfCheetah-v5}
+subclass, so HalfCheetah's reward and observation semantics carry over exactly: a
+planar 3-DOF root, a low center of mass, and \emph{no termination}, so the worst
+failure mode is a recoverable belly-drag rather than an absorbing fallen state.
+FootedStrider reuses Ant-v5 locomotion mechanics, and Squid is a fluid swimmer.
+In every case the per-joint agent factorization is derived from the compiled
+MuJoCo model. Each body is rendered above its description below.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/gradient_centipede.png}
+\caption{Render of GradientCentipede-17x1.}
+\label{fig:render-gc}
+\end{figure}
+
+\paragraph{GradientCentipede-17x1.} Eight body segments tapering from
+$0.40$\,m to $0.20$\,m, with two-joint legs on segments $0,2,3,5,7$ and an
+actuated spine hinge between consecutive segments: $10$ leg joints plus $7$
+spine hinges gives $17$ single-joint agents. Every joint differs smoothly in
+geometry, gear and range (leg scale $1.0 \rightarrow 0.55$, leg gear
+$120 \rightarrow 66$, spine range $\pm20^{\circ} \rightarrow \pm45^{\circ}$,
+spine gear $110 \rightarrow 50$), so no two agents are identical, yet all legs
+share one structure. This is \emph{smooth parametric} heterogeneity --- the
+intermediate rung on the heterogeneity axis.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/mixed_morphology_walker.png}
+\caption{Render of Mixed-Morphology-Walker-17x1.}
+\label{fig:render-mmw}
+\end{figure}
+
+\paragraph{Mixed-Morphology-Walker-17x1.} Eleven segments carrying seven
+distinct joint archetypes: a three-joint foreleg (thigh/shin/foot), a two-joint
+mid leg, six graded spine hinges, a triangular spine arch with an actuated apex
+hinge (a non-contact ``keystone'' agent), a one-joint peg leg, and a
+four-segment tail --- $17$ single-joint agents in total. Unlike
+GradientCentipede, the agents differ \emph{structurally}, not merely in scale:
+this is the heterogeneous extreme of the axis.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/footed_strider.png}
+\caption{Render of FootedStrider-16x1.}
+\label{fig:render-footedstrider}
+\end{figure}
+
+\paragraph{FootedStrider-16x1.} A rigid rectangular torso lined with four
+left/right leg pairs (eight legs), each a stick leg with two actuated joints --- a
+fore-aft thrust hip and a foot/ankle --- for $16$ single-joint agents; it runs on
+Ant-v5 locomotion mechanics (forward-$x$ reward, lateral-velocity penalty, no
+termination). Two crossed strength gradients divide the body front-to-back: front
+legs are splayed outward ($55^{\circ}$) with a strong hip and weak foot
+(hip-powered), while back legs stand vertical with a weak hip and strong foot
+(foot-powered). The gradients are tuned so that front-legs-only $\approx$
+back-legs-only, both far below all legs acting together, which forces every agent to
+contribute. This is a second structurally heterogeneous high-agent-count body,
+distinct from Mixed-Morphology-Walker in that its heterogeneity is a graded split of
+one leg archetype rather than a collection of distinct archetypes.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/squid.png}
+\caption{Render of Squid-20x1.}
+\label{fig:render-squid}
+\end{figure}
+
+\paragraph{Squid-20x1.} A fluid swimmer: ten two-joint tentacles radiating from a
+central hub, one agent per joint, for $20$ single-joint agents running on swimmer
+physics (weightless, fluid drag; forward-$x$ reward). The ten tentacles are
+identical, making this our homogeneous high-agent-count body. Its reward is shaped
+to defuse the freeze trap that ruled out ManySegmentSwimmer: the forward term
+rewards only positive velocity (so the backward recovery stroke is neither rewarded
+nor penalized) and a small per-step stillness penalty removes the do-nothing
+attractor, so a symmetric shared policy cannot collapse to freezing.
+
+\section{Baseline Parameter-Sharing Strategies}
+\label{app:baselines}
+
+Every strategy is implemented as a replacement for the per-agent actor MLP,
+while the centralized critic and every MATD3 hyperparameter in
+\Cref{tab:matd3-hparams} are held fixed across strategies, so a comparison
+isolates the sharing mechanism.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Baseline strategy hyperparameters, confirmed identical in the
+consolidated run provenance for every reported study.}
+\label{tab:baseline-hparams}
+\begin{tabular}{@{}l p{0.40\columnwidth} p{0.26\columnwidth}@{}}
+\toprule
+Strategy & Knob & Value \\
+\midrule
+FuPS & --- & --- \\
+NoPS & --- & --- \\
+\midrule
+SePS & pre-training steps        & 5000 \\
+     & clusters $K$              & 0 (auto, Davies--Bouldin) \\
+     & latent width $z$          & 10 \\
+     & KL weight                 & $1\times10^{-4}$ \\
+     & VAE learning rate         & $3\times10^{-4}$ \\
+     & VAE epochs / batch        & 10 / 128 \\
+     & reconstruction target     & \texttt{next\_obs} \\
+\midrule
+Kaleidoscope & diversity coefficient     & 0.1 (adaptive) \\
+     & diversity EMA window      & 100 updates \\
+     & threshold init scale/bias & 5.0 / 5.0 \\
+     & threshold reset scale/bias& 5.0 / 5.0 \\
+     & weighted masks            & true \\
+     & reset interval / ratio    & $10^{6}$ steps / 0.5 \\
+\midrule
+GradPS & branches $K$            & 3 \\
+     & checkpoint interval       & 10{,}000 env steps \\
+     & gradient window $T$       & 20 checkpoints \\
+     & open efficiency fraction  & 0.5 \\
+     & reset probability         & 0.0 (merge path off) \\
+     & merge learning rate       & 0.0 \\
+\midrule
+Prism & common spectrum ratio    & 0.5 \\
+     & orthogonality coefficient & 0.01 \\
+     & diversity coefficient     & 0.1 \\
+     & threshold init            & $-4.0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Provenance of the baseline defaults.} When reimplementing each
+strategy we referenced its original source for both mechanism and defaults.
+SePS's values are the SePS repository's own configuration defaults;
+Kaleidoscope's are taken from its tuned MaMuJoCo configuration files; GradPS's
+follow its repository's tuned settings. Prism has no public code, so its three
+reported MaMuJoCo values (common ratio, orthogonality, diversity)
+$=(0.5, 0.01, 0.1)$ are taken from the paper's experiments section, while
+\texttt{threshold\_init} is our own choice (the paper does not report it) ---
+negative, so agents begin fully tied. GradPS was never applied to MaMuJoCo (it
+was designed for discrete-action, value-based MARL benchmarks), so using
+hyperparameters tuned to those discrete benchmarks may have hindered its
+performance in our continuous-control tests.
+
+\section{\shatternet Hyperparameters}
+\label{app:shatternet-hparams}
+
+\Cref{tab:shatternet-hparams} gives the \shatternet configuration used for every
+reported run. The splitting strategy is dissent-scale rate-gated throughout: a
+still-shared agent--neuron pair is eligible to split when its ANC score exceeds
+the threshold
+\[
+\mathrm{thr}(C) \;=\; \mathrm{clip}\!\left(\frac{C - C_e}{C_s - C_e},\, 0,\, 1\right),
+\]
+and at most $R$ --- a percentage of each agent's decoder neurons --- may split
+per checkpoint, highest ANC first. $R = 4\%$ is the current setting; its final
+value is being determined by the rate ablation now running.
+
+\begin{table*}[t]
+\centering
+\small
+\caption{\shatternet hyperparameters.}
+\label{tab:shatternet-hparams}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Symbol & Meaning & Config field & Value \\
+\midrule
+$k$        & $C$-score scale         & \texttt{conv\_scale\_k}        & $10^{7}$ \\
+$T_C$      & parameter-change lag    & \texttt{conv\_lag\_steps}      & $150{,}000$ \\
+$W_C$      & $C$-score EMA window    & \texttt{conv\_ema\_window}     & 5 \\
+$T_{cp}$   & split checkpoint period & \texttt{split\_interval\_steps}& $50{,}000$ \\
+$W_A$      & ANC EMA window          & \texttt{dissent\_ema\_window}  & 200 \\
+---        & ANC update frequency    & \texttt{dissent\_update\_freq} & 1 \\
+$f$        & gradient-magnitude floor& \texttt{dissent\_gate\_floor}  & $10^{-6}$ \\
+$\epsilon$ & cosine guard            & \texttt{dissent\_eps}          & $10^{-8}$ \\
+$C_s$      & split-start score       & \texttt{split.start\_score}    & 10.0 \\
+$C_e$      & split-end score         & \texttt{split.end\_score}      & 4.0 \\
+$R$        & max \% of each agent's decoder neurons split per checkpoint & \texttt{split.rate\_frac} & 4\% (0.04) \\
+$P_{\max}$  & split cap               & \texttt{split.cap}             & 1.0 (100\%) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Implementation details}
+
+\paragraph{Consensus enforcement.} Between the actor backward pass and the
+optimizer step, the gradients of every still-shared neuron are replaced by their
+mean over the agents still sharing it, so those agents receive an identical
+update and stay bit-identical (their Adam state is identical too, having seen an
+identical gradient history). A split therefore causes no behavioral
+discontinuity: the agent's private copy already equals the shared value at the
+moment it is created. This is why \shatternet requires a joint actor backward
+(D8 in \Cref{tab:fidelity}); per-agent optimizer steps would silently desynchronize
+the tied rows' optimizer state.
+
+\paragraph{Progress signal.} $C$ is computed over the fan-in parameters of
+exactly the \emph{still-shared} agent--neuron pairs of the actor. The full
+parameter vector is snapshotted with a fixed layout so that earlier snapshots
+remain positionally comparable regardless of which neurons have split in
+between; the shared mask is applied at score time. Once every neuron has split,
+the score retires.
+
+\paragraph{Structural-conflict guards on the first layer.} Two groups of input
+coordinates are zeroed before the cross-agent cosine is taken, because disjoint
+per-agent support reads as disagreement that is input geometry rather than
+policy conflict: (i) the zero-padded observation tail on heterogeneous
+configurations, where an agent's padding has structurally zero gradient; and
+(ii) the one-hot identity block when an identity channel is enabled, where
+agent $k$'s entire first-layer identity gradient lives in column $k$ alone,
+making any two agents' cosine exactly $0$ --- a fixed $0.5$ ANC contribution per
+neuron that would bias the policy toward splitting first-layer neurons first.
+
+\section{Reproducibility}
+\label{app:compute}
+
+\paragraph{Provenance capture.} Every publishable run writes a
+\texttt{provenance/} directory holding the complete resolved run configuration
+as JSON and the git commit SHA of the training code (annotated if the working
+tree was dirty at launch). After a campaign completes, the per-run directories
+are consolidated losslessly into one study-level \texttt{provenance/} folder: a
+\texttt{config\_<strategy>.json} of the fields shared by all seeds of that
+strategy, plus a \texttt{manifest.json} recording every field that varies per
+run (git SHA, checkpoint cadence, and strategy-specific per-seed outputs such as
+SePS's learned cluster assignment).
+
+\noindent\textbf{[NOTE: code and data release.]} No release URL, license, or
+artifact statement exists in the repository. If the paper promises a code
+release, that text needs writing here.

@@ -1,0 +1,19 @@
+\section{Background}
+\label{sec:background}
+
+\textbf{Dec-POMDPs} \\
+We consider the space of problems describable as Dec-POMDPs~\citep{bernstein2002complexity, oliehoek2016concise}, which are specified via an 8-tuple:
+$$
+\mathcal{M} = \langle \mathcal{D}, \mathcal{S}, \{\mathcal{A}_i\}_{i \in \mathcal{D}}, T, R, \{\mathcal{O}_i\}_{i \in \mathcal{D}}, O, \gamma \rangle,
+$$
+$\mathcal{D} = \{1, \dots, n\}$ gives a set of $n$ agents and at any given timestep $t$, $s_t \in \mathcal{S}$ gives global state. Per timestep, agents receive observations $o_{i,t} \in \mathcal{O}_i$ from $O:\mathcal{S} \to \mathcal{O}$ (with joint observation space $\mathcal{O}$ as $\{\mathcal{O}_i\}_{i \in \mathcal{D}}$) and take actions $a_{i,t} \in \mathcal{A}_i$, resulting in a joint action $\mathbf{a}_t \in \mathcal{A}$ (with joint action space $\mathcal{A}$ as $\{\mathcal{A}_i\}_{i \in \mathcal{D}}$). $R:\mathcal{S} \times \mathcal{A} \to \mathbb{R}$ produces the reward resulting from the joint action while the probabilistic transition function $T:\mathcal{S} \times \mathcal{A} \times \mathcal{S} \to [0,1]$ is sampled from to yield $s_{t+1}$. Search for the policy set $\{\pi_{\theta_i}\}_{i \in \mathcal{D}}$ (where $\pi_{\theta_i}:\mathcal{O}_i \to \mathcal{A}_i$ provides agent $i$'s action) that maximizes expected cumulative discounted reward $\mathbb{E}\left[ \sum_{t=0}^{\infty} \gamma^t R(s_t, \mathbf{a}_t)\right]$ with discount factor $\gamma \in [0,1]$ is the objective. \\ \\
+\textbf{Parameter Sharing} \\
+A solution to a Dec-POMDP is considered to be parameter sharing (PS) if $\theta_i=\theta_j$ for all $i, j \in \mathcal{D}$~\citep{gupta2017cooperative, terry2020parameter}. Similarly, a MARL algorithm is considered fully PS if it enforces this property over its agents' policies. A ``parameter sharing strategy'', on the other hand, may refer to any algorithmic property that intentionally holds some subset of any agent's parameters equivalent to one or more agents' corresponding parameters for some period of time. \\ \\
+\textbf{Gradient Conflict} \\
+Gradient conflict describes the agreement between multiple gradient updates to a network or network element. First applied in continual learning by Lopez-Paz and Ranzato~\citep{lopezpaz2017gem}, the metric was quickly adopted by researchers in multi-task learning (MTL)~\citep{crawshaw2020survey}, where a single agent attempts to learn multiple tasks.
+
+In PCGrad~\citep{yu2020pcgrad}, an MTL work, Yu et al. define gradient updates $g_i$ and $g_j$ to be in conflict when:
+$$
+\cos \phi_{ij} < 0 \textit{ where } \phi_{ij} \textit{ is the angle between } g_i \textit{ and } g_j
+$$
+PCGrad uses this metric to determine when network-wide gradient updates are in conflict, however, variations of it have been applied on updates of finer granularity, such as neuron-level updates in GradPS~\citep{qin2025gradps} and weight-level updates in GradDrop~\citep{chen2020graddrop}.

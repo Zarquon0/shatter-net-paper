@@ -1,0 +1,63 @@
+\documentclass[10pt, twocolumn]{article}
+
+% ---- Packages ----
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+% Resolve figure paths whether pdflatex is run from paper/ or the repo root.
+\graphicspath{{./}{paper/}}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue,
+}
+\usepackage[capitalize,noabbrev]{cleveref}
+\usepackage{float}
+
+% ---- Two-column (figure*) float placement ----
+% Let full-width top floats occupy most of a page and avoid banishing them to a
+% dedicated float page. These must be in the preamble to take effect.
+\renewcommand{\dbltopfraction}{0.9}       % a top double-float may fill up to 90% of the page
+\renewcommand{\dblfloatpagefraction}{0.7} % a float page must be >=70% full before one is made
+\setcounter{dbltopnumber}{2}              % allow up to 2 full-width floats at a page top
+\setcounter{topnumber}{3}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.07}        % require only >=7% text on a page with floats
+
+\input{macros}
+
+\title{ShatterNet: Progress-Dependent Parameter Sharing for Multi-Agent Reinforcement Learning}
+\author{
+  William Stone, Jayanth Mani, Leo Kozachkov \\
+  Brown University
+}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  \input{sections/00_abstract}
+\end{abstract}
+
+\input{sections/01_introduction}
+\input{sections/02_background}
+\input{sections/03_related_work}
+\input{sections/04_method}
+\input{sections/05_experiments}
+\input{sections/06_conclusion}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+\input{sections/99_appendix}
+
+\end{document}
