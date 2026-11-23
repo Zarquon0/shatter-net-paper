@@ -222,14 +222,14 @@ The Humanoid body, however, suffers from an issue that makes its results hard to
 interpret: strong bimodality. On Humanoid-17x1 (\Cref{fig:humanoid-bimodality}),
 seeds either ``take off'' into a locomoting gait ($\sim$4000 return) or stay
 ``stuck'' near the initial pose ($\sim$250), with little mass in between. Which
-cluster a seed lands in has little to do with its parameter sharing --- FuPS and
-NoPS split across the two clusters alike --- so we set the Humanoid bodies aside.
+cluster a seed lands in has little to do with its parameter sharing (FuPS and NoPS
+split across the two clusters alike), so we set the Humanoid bodies aside.
 
 We set aside ManySegmentSwimmer for a different reason: the FuPS freeze trap.
-When positive reward is hard to come by early on, agents can ``freeze'' --- stop
-acting altogether to avoid incurring penalties --- and under FuPS all agents freeze
-simultaneously, halting learning entirely. ManySegmentSwimmer is a body in which
-this is particularly acute: as \Cref{fig:swimmer-eval} shows, FuPS collapses to a
+When positive reward is hard to come by early on, agents can ``freeze,'' stopping
+action altogether to avoid incurring penalties; under FuPS all agents freeze
+simultaneously and learning halts entirely. ManySegmentSwimmer is a body in which
+this is particularly acute. As \Cref{fig:swimmer-eval} shows, FuPS collapses to a
 frozen policy while NoPS and \shatternet both learn to swim. \shatternet recovers,
 but we chose to study it on homogeneous bodies where the freeze pathology is less
 dominant, so that FuPS is a genuine competitor rather than a degenerate one.
@@ -247,16 +247,14 @@ sharing strategy.}
 \centering
 \includegraphics[width=\linewidth]{figures/swimmer_eval_iqm.png}
 \caption{ManySegmentSwimmer-24x1 eval returns (IQM, 95\% bootstrap CI over seeds).
-FuPS freezes in place and never gets moving, while NoPS and \shatternet both learn
-to swim and finish statistically tied: the body exposes the FuPS freeze trap but does
-not separate \shatternet from independent learning, so it is reported here rather
-than in the main results.}
+FuPS freezes in place while NoPS and \shatternet both learn to swim and finish
+statistically tied.}
 \label{fig:swimmer-eval}
 \end{figure}
 
 To obtain high-agent-count bodies that avoid the Humanoid and Swimmer pathologies
-above --- and whose heterogeneity we could dial from near-homogeneous to strongly
-structural --- we built four custom bodies, each generated parametrically from a
+above, with heterogeneity we could dial from near-homogeneous to strongly
+structural, we built four custom bodies, each generated parametrically from a
 compact body specification with one agent per actuated joint. GradientCentipede and
 Mixed-Morphology-Walker are planar chains run through a \texttt{HalfCheetah-v5}
 subclass, so HalfCheetah's reward and observation semantics carry over exactly: a
@@ -266,7 +264,7 @@ FootedStrider reuses Ant-v5 locomotion mechanics, and Squid is a fluid swimmer.
 In every case the per-joint agent factorization is derived from the compiled
 MuJoCo model. Each body is rendered above its description below.
 
-\begin{figure}[t]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{figures/gradient_centipede.png}
 \caption{Render of GradientCentipede-17x1.}
@@ -280,10 +278,10 @@ spine hinges gives $17$ single-joint agents. Every joint differs smoothly in
 geometry, gear and range (leg scale $1.0 \rightarrow 0.55$, leg gear
 $120 \rightarrow 66$, spine range $\pm20^{\circ} \rightarrow \pm45^{\circ}$,
 spine gear $110 \rightarrow 50$), so no two agents are identical, yet all legs
-share one structure. This is \emph{smooth parametric} heterogeneity --- the
+share one structure. This is \emph{smooth parametric} heterogeneity, the
 intermediate rung on the heterogeneity axis.
 
-\begin{figure}[t]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{figures/mixed_morphology_walker.png}
 \caption{Render of Mixed-Morphology-Walker-17x1.}
@@ -294,11 +292,11 @@ intermediate rung on the heterogeneity axis.
 distinct joint archetypes: a three-joint foreleg (thigh/shin/foot), a two-joint
 mid leg, six graded spine hinges, a triangular spine arch with an actuated apex
 hinge (a non-contact ``keystone'' agent), a one-joint peg leg, and a
-four-segment tail --- $17$ single-joint agents in total. Unlike
+four-segment tail, for $17$ single-joint agents in total. Unlike
 GradientCentipede, the agents differ \emph{structurally}, not merely in scale:
 this is the heterogeneous extreme of the axis.
 
-\begin{figure}[t]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{figures/footed_strider.png}
 \caption{Render of FootedStrider-16x1.}
@@ -306,33 +304,28 @@ this is the heterogeneous extreme of the axis.
 \end{figure}
 
 \paragraph{FootedStrider-16x1.} A rigid rectangular torso lined with four
-left/right leg pairs (eight legs), each a stick leg with two actuated joints --- a
-fore-aft thrust hip and a foot/ankle --- for $16$ single-joint agents; it runs on
+left/right leg pairs (eight legs), each a stick leg with two actuated joints, a
+fore-aft thrust hip and a foot/ankle, for $16$ single-joint agents. It runs on
 Ant-v5 locomotion mechanics (forward-$x$ reward, lateral-velocity penalty, no
-termination). Two crossed strength gradients divide the body front-to-back: front
-legs are splayed outward ($55^{\circ}$) with a strong hip and weak foot
-(hip-powered), while back legs stand vertical with a weak hip and strong foot
-(foot-powered). The gradients are tuned so that front-legs-only $\approx$
-back-legs-only, both far below all legs acting together, which forces every agent to
-contribute. This is a second structurally heterogeneous high-agent-count body,
-distinct from Mixed-Morphology-Walker in that its heterogeneity is a graded split of
-one leg archetype rather than a collection of distinct archetypes.
+termination). Two crossed strength gradients run front-to-back: the front legs are
+splayed outward ($55^{\circ}$) with a strong hip and weak foot, while the back legs
+stand vertical with a weak hip and strong foot, so the body is hip-powered at the
+front and foot-powered at the back.
 
-\begin{figure}[t]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{figures/squid.png}
 \caption{Render of Squid-20x1.}
 \label{fig:render-squid}
 \end{figure}
 
-\paragraph{Squid-20x1.} A fluid swimmer: ten two-joint tentacles radiating from a
-central hub, one agent per joint, for $20$ single-joint agents running on swimmer
-physics (weightless, fluid drag; forward-$x$ reward). The ten tentacles are
-identical, making this our homogeneous high-agent-count body. Its reward is shaped
-to defuse the freeze trap that ruled out ManySegmentSwimmer: the forward term
-rewards only positive velocity (so the backward recovery stroke is neither rewarded
-nor penalized) and a small per-step stillness penalty removes the do-nothing
-attractor, so a symmetric shared policy cannot collapse to freezing.
+\paragraph{Squid-20x1.} A fluid swimmer with ten identical two-joint tentacles
+radiating from a central hub, one agent per joint, for $20$ single-joint agents
+running on swimmer physics (weightless, fluid drag; forward-$x$ reward). Its reward
+is shaped to avoid the freeze trap that ruled out ManySegmentSwimmer: the forward
+term rewards only positive velocity, so the backward recovery stroke is neither
+rewarded nor penalized, and a small stillness penalty removes the do-nothing
+attractor.
 
 \section{Baseline Parameter-Sharing Strategies}
 \label{app:baselines}
@@ -408,9 +401,10 @@ the threshold
 \[
 \mathrm{thr}(C) \;=\; \mathrm{clip}\!\left(\frac{C - C_e}{C_s - C_e},\, 0,\, 1\right),
 \]
-and at most $R$ --- a percentage of each agent's decoder neurons --- may split
-per checkpoint, highest ANC first. $R = 4\%$ is the current setting; its final
-value is being determined by the rate ablation now running.
+and at most $R$, a percentage of each agent's decoder neurons, may split per
+checkpoint, highest ANC first. We use $R = 5\%$; the rate ablation in
+\Cref{fig:ablation} shows performance is insensitive to this choice across the
+range we tested.
 
 \begin{table*}[t]
 \centering
@@ -431,7 +425,7 @@ $f$        & gradient-magnitude floor& \texttt{dissent\_gate\_floor}  & $10^{-6}
 $\epsilon$ & cosine guard            & \texttt{dissent\_eps}          & $10^{-8}$ \\
 $C_s$      & split-start score       & \texttt{split.start\_score}    & 10.0 \\
 $C_e$      & split-end score         & \texttt{split.end\_score}      & 4.0 \\
-$R$        & max \% of each agent's decoder neurons split per checkpoint & \texttt{split.rate\_frac} & 4\% (0.04) \\
+$R$        & max \% of each agent's decoder neurons split per checkpoint & \texttt{split.rate\_frac} & 5\% (0.05) \\
 $P_{\max}$  & split cap               & \texttt{split.cap}             & 1.0 (100\%) \\
 \bottomrule
 \end{tabular}
