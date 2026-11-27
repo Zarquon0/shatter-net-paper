@@ -4,10 +4,7 @@
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figures/shatter_diagram.png}
-  \caption{Overview of \shatternet: a convergence score $C$ gates when shared decoder
-  neurons split into per-agent clones (highest agent-neuron conflict $\Gamma$ first), so the
-  per-agent policies $\theta_1, \dots, \theta_k$ grow from fully shared toward independent as
-  training progresses. (Placeholder caption.)}
+  \caption{Overview of \shatternet. All agent networks initially share all parameters with one another. As training progresses, agents' neurons are gradually enabled to split from the shared network via a conflict scoring mechanism until all agents' networks are fully independent.}
   \label{fig:shatternet-overview}
 \end{figure}
 
@@ -21,7 +18,6 @@ This temporal mismatch motivates \shatternet. \shatternet attempts to have it bo
 
 Concretely, we contribute:
 \begin{enumerate}
-    \item An implementation of a progress-dependent PS strategy, whereby parameter sharing relations between agents are permanently altered as training proceeds to address changing learning needs over time.
-    \item An adaptation of gradient conflict and application of relative parameter change to guide smooth and optimal changes to per-agent parameter sharing for this implementation.
+    \item An implementation of a novel type of PS strategy, whereby parameter sharing relations between agents are permanently altered as training proceeds to address changing learning needs over time.
     \item Empirical validation of this strategy's ability to compete with or outperform existing PS schemes on problems of continuous robotic control.
 \end{enumerate}

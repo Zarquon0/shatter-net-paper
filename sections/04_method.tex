@@ -14,7 +14,7 @@ We implement this metric as $C$, where $T_C$ is the period over which parameter 
 $$
 C \equiv k\frac{||\theta_{t} - \theta_{t-T_C}||}{T_C||\theta_t||}.
 $$
-We choose to measure relative parameter change over a window $T_C$ instead of over a single timestep like previous literature~\citep{vanlaarhoven2017, hoffer2018norm, li2020exponential} to better examine directed parameter change as opposed to random parameter movement. Additionally, to provide a smoother, more monotonic signal, we track an exponential moving average (EMA) of window size $W_C$ many $C$ snapshots. Snapshots are taken every $T_{cp}$ (checkpoint period) steps, and each score compares the current snapshot against the one taken $T_C$ earlier.
+We choose to measure relative parameter change over a window $T_C$ instead of over a single timestep like previous literature~\citep{vanlaarhoven2017, hoffer2018norm, li2020exponential} to better examine directed parameter change as opposed to random parameter movement. Additionally, to provide a smoother, more monotonic signal, we track an exponential moving average (EMA) of $C$ snapshots. Snapshots are taken every $T_{cp}$ (checkpoint period) steps, and each score compares the current snapshot against the one taken $T_C$ earlier.
 
 \begin{figure*}[t]
     \centering
@@ -45,7 +45,7 @@ With this gradient magnitude gate and a cosmetic remapping of $\psi$ to $[0,1]$,
 $$
 \Gamma_{k,j} \equiv\frac{1}{2}(1-\psi_{k,j})\cdot \text{min}(1,\frac{||\phi_{k,j}||}{f}).
 $$
-$\Gamma$ gives the ANC score for a single update; we track an EMA of this score over a window of $W_A$ updates to provide a more consistent signal.
+$\Gamma$ gives the ANC score for a single update; we track an EMA of this score over a window of updates to provide a more consistent signal.
 
 \subsection{\shatternet}
 \label{subsec:shatternet}
@@ -55,6 +55,6 @@ At the onset of training, all agents remain fully parameter sharing throughout a
 
 Linearly mapping the ANC score range ($[0,1]$) to the interval $[C_e, C_s]$, where $C_e$ is a $C$-score less than $C_s$, gives a mechanism by which splitting eligibility is determined for agent-neuron pairs. Any agent-neuron pair with an ANC score greater than or equal to the value the current $C$-score maps to under this mapping is eligible to shatter.
 
-Not all eligible agent-neuron pairs, however, are permitted to split at any given split checkpoint. A rate hyperparameter, $R$, determines the maximum percentage of each agent's neurons that may split per checkpoint (applied per agent). If there exist more eligible agent-neuron pairs than $R$ permits to split, the pairs with the highest ANC scores are prioritized.
+Not all eligible agent-neuron pairs, however, are permitted to split at any given split checkpoint. A rate hyperparameter determines the maximum percentage of each agent's neurons that may split per checkpoint (applied per agent). If there exist more eligible agent-neuron pairs than the rate parameter permits to split, the pairs with the highest ANC scores are prioritized.
 
-Splitting continues as long as there are eligible agent-neuron pairs or $P_{\max}$, the maximum percentage of total agent-neuron pairs allowed to split, is hit. With $P_{\max}$ hit, the network is most minimally shared across agents, granting agents their maximal ability to specialize as late training is entered. The hyperparameter values used for every reported run are listed in \Cref{app:shatternet-hparams}.
+Splitting continues until the number of split agent-neuron pairs meets the maximum amount allowed, as determined by a hyperparameter. Once this condition is met, the sharing across agents is at its most minimal, granting them their maximal ability to specialize as late training is entered. The hyperparameter values we used for all of our experiments (unless otherwise indicated) are listed in \Cref{app:shatternet-hparams}.
