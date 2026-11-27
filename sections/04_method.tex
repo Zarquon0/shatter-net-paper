@@ -16,18 +16,6 @@ C \equiv k\frac{||\theta_{t} - \theta_{t-T_C}||}{T_C||\theta_t||}.
 $$
 We choose to measure relative parameter change over a window $T_C$ instead of over a single timestep like previous literature~\citep{vanlaarhoven2017, hoffer2018norm, li2020exponential} to better examine directed parameter change as opposed to random parameter movement. Additionally, to provide a smoother, more monotonic signal, we track an exponential moving average (EMA) of $C$ snapshots. Snapshots are taken every $T_{cp}$ (checkpoint period) steps, and each score compares the current snapshot against the one taken $T_C$ earlier.
 
-\begin{figure*}[t]
-    \centering
-    \includegraphics[width=\textwidth]{figures/main_panel.png}
-    \caption{\textbf{Parameter-sharing strategies across the eight-environment
-    MaMuJoCo suite.} Each panel plots
-    the interquartile mean (IQM) of the greedy evaluation return against
-    environment steps for the seven strategies of \Cref{sec:experiments};
-    shaded bands are $95\%$ percentile bootstrap confidence intervals computed
-    pointwise with seeds as the resampling unit.}
-    \label{fig:main-panel}
-\end{figure*}
-
 \subsection{Agent-Neuron Conflict}
 \label{subsec:agent-neuron-conflict}
 While $C$ acts as the governing valve over the time and rate of neuron splitting, agent-neuron conflict (ANC) determines which neurons are given splitting priority. Abstractly, we measure how much a given agent disagrees with the direction of a given shared neuron's gradient update and prioritize splitting agent-neuron pairs with the greatest such disagreement.

@@ -1,14 +1,16 @@
 \section{Experiments}
 \label{sec:experiments}
- 
+
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=\textwidth]{figures/heterogeneity_analysis.png}
-    \caption{\textbf{\shatternet, FuPS, and NoPS performance in environments across a range of agent-heterogeneity.}
-    This comparison over these environments (Ant-24x4\footnote{An image of Ant-8x4 is pictured here instead of Ant-24x4 due to Ant-24x4's excessive length.}, whose legs are homogeneous,
-    GradientCentipede-17x1, whose agents differ smoothly in geometry and strength, and MixedMorphologyWalker-17x1, whose agents differ
-    structurally) help elucidate what brings about \shatternet's success.}
-    \label{fig:heterogeneity}
+    \includegraphics[width=\textwidth]{figures/main_panel.png}
+    \caption{\textbf{Parameter-sharing strategies across the eight-environment
+    MaMuJoCo suite.} Each panel plots
+    the interquartile mean (IQM) of the greedy evaluation return against
+    environment steps for the seven strategies of \Cref{sec:experiments};
+    shaded bands are $95\%$ percentile bootstrap confidence intervals computed
+    pointwise with seeds as the resampling unit.}
+    \label{fig:main-panel}
 \end{figure*}
 
 Here, we evaluate \shatternet on a collection of continuous control benchmarks and analyze the features of its environment and implementation that impact its performance. First, we conduct a comparative study over a diverse set of environments to determine how \shatternet stacks up against other PS strategies in this problem domain. Second, we discuss \shatternet's reactivity to the environment feature we believe is most critical to understanding \shatternet's relative performance: agent heterogeneity. Lastly, we conduct ablation studies to understand the sensitivity of \shatternet's performance to its parameters.
@@ -29,15 +31,19 @@ With our eight selected environments, we can consider four categories of environ
 
 Comparing the heterogeneous environments to the homogeneous ones, however, is more interesting. While \shatternet is unable to separate itself from the pack in any of the homogeneous environments, it is able to distinguish itself in three of the four heterogeneous ones.
 
-\begin{figure*}[t]
-    \centering
-    \includegraphics[width=\textwidth]{figures/ablation_panel.png}
-    \caption{\textbf{\shatternet performance on GradientCentipede-17x1 across variations of three hyperparameters.} The trends these graphs reflect demonstrate that \shatternet is largely insensitive to moderate changes to these parameters.}
-    \label{fig:ablation}
-\end{figure*}
-
 \subsection{Impact of Agent Heterogeneity}
 \label{subsec:heterogeneity-impact}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/heterogeneity_analysis.png}
+    \caption{\textbf{\shatternet, FuPS, and NoPS performance in environments across a range of agent-heterogeneity.}
+    This comparison over these environments (Ant-24x4, whose legs are homogeneous,
+    GradientCentipede-17x1, whose agents differ smoothly in geometry and strength, and MixedMorphologyWalker-17x1, whose agents differ
+    structurally) help elucidate what brings about \shatternet's success. An image of Ant-8x4 is pictured here instead of Ant-24x4 due to Ant-24x4's excessive length.}
+    \label{fig:heterogeneity}
+\end{figure*}
+
 The effect of agent heterogeneity on \shatternet's performance can be understood most easily by examining the behavior of FuPS and NoPS on environments of varying agent heterogeneity.
 
 \Cref{fig:heterogeneity} illustrates the performance of FuPS, NoPS, and \shatternet on three environments of increasing heterogeneity. Ant-24x4 consists of a rigid spine and fully homogenous legs, GradientCentipede-17x1's legs all contain a hip and a knee joint but differ by length and power (the agent also has similarly varied spine joints), and MixedMorphologyWalker-17x1 consists of entirely asymmetric legs and spinal components. 
@@ -48,6 +54,14 @@ With GradientCentipede, sitting at a point between these two extremes on the het
 
 \subsection{Ablation Studies}
 \label{subsec:ablations}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/ablation_panel.png}
+    \caption{\textbf{\shatternet performance on GradientCentipede-17x1 across variations of three hyperparameters.} The trends these graphs reflect demonstrate that \shatternet is largely insensitive to moderate changes to these parameters.}
+    \label{fig:ablation}
+\end{figure*}
+
 We performed ablation studies on three of \shatternet's key parameters to determine their effects on the strategy's performance: $C_s$ ($C$-score threshold to begin splitting), $R$ (maximum split rate), and $P_{\max}$ (maximum percentage of total agent-neuron pairs allowed to split).\footnote{See  \Cref{app:shatternet-hparams} for more details on \shatternet hyperparameters.} We chose to perform these studies on GradientCentipede-17x1 given the environment's reasonable cross-seed stability and \shatternet's strong relative performance on it.
 
 These studies reveal \shatternet is generally flexible with respect to all three studied parameters. 
