@@ -41,7 +41,7 @@ environment and seed reported in this paper.}
 \label{tab:matd3-hparams}
 \begin{tabular}{@{}ll@{}}
 \toprule
-Knob & Value \\
+Hyperparameter & Value \\
 \midrule
 Actor learning rate            & $5\times10^{-4}$ \\
 Critic learning rate           & $1\times10^{-3}$ \\
@@ -403,8 +403,7 @@ the threshold
 \]
 and at most $R$, a percentage of each agent's decoder neurons, may split per
 checkpoint, highest ANC first. We use $R = 5\%$; the rate ablation in
-\Cref{fig:ablation} shows performance is insensitive to this choice across the
-range we tested.
+\Cref{fig:ablation} shows performance is largely insensitive to this choice across the range we tested.
 
 \begin{table*}[t]
 \centering
@@ -425,7 +424,7 @@ $f$        & gradient-magnitude floor& \texttt{dissent\_gate\_floor}  & $10^{-6}
 $\epsilon$ & cosine guard            & \texttt{dissent\_eps}          & $10^{-8}$ \\
 $C_s$      & split-start score       & \texttt{split.start\_score}    & 10.0 \\
 $C_e$      & split-end score         & \texttt{split.end\_score}      & 4.0 \\
-$R$        & max \% of each agent's decoder neurons split per checkpoint & \texttt{split.rate\_frac} & 5\% (0.05) \\
+$R$        & max \% of each agent's decoder neurons split per checkpoint & \texttt{split.rate\_frac} & 0.05 (5\%) \\
 $P_{\max}$  & split cap               & \texttt{split.cap}             & 1.0 (100\%) \\
 \bottomrule
 \end{tabular}
@@ -470,9 +469,6 @@ tree was dirty at launch). After a campaign completes, the per-run directories
 are consolidated losslessly into one study-level \texttt{provenance/} folder: a
 \texttt{config\_<strategy>.json} of the fields shared by all seeds of that
 strategy, plus a \texttt{manifest.json} recording every field that varies per
-run (git SHA, checkpoint cadence, and strategy-specific per-seed outputs such as
-SePS's learned cluster assignment).
+run (git SHA, checkpoint cadence, and strategy-specific per-seed outputs, such as SePS's learned cluster assignment).
 
-\noindent\textbf{[NOTE: code and data release.]} No release URL, license, or
-artifact statement exists in the repository. If the paper promises a code
-release, that text needs writing here.
+\paragraph{Code and data release.} Code and data is currently private, but will be made publicly available on Github shortly.

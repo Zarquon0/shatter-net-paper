@@ -7,12 +7,12 @@ In this section, we outline \shatternet, a parameter sharing strategy designed t
 \label{subsec:progress-tracking}
 To determine the time and rate by which we allow shared neurons to split into per-agent clones, we track the rate by which all still-shared neurons continue to learn. As this rate decreases, the shared part of a network approaches the limits of what it can learn while still shared, allowing this measure to serve well as a scheduler for neuron splitting.
 
-Specifically, we track relative parameter change over a fixed window of time: $||\Delta\theta||/||\theta||$. This measure has precedent in optimization literature, where the ratio of update magnitude to parameter magnitude is studied as a network's effective learning rate~\citep{vanlaarhoven2017, hoffer2018norm, li2020exponential}.
+Specifically, we track relative parameter change over a fixed window of time: $||\Delta\theta||/||\theta||$. This measure has precedent in the optimization literature, where the ratio of update magnitude to parameter magnitude is studied as a network's effective learning rate~\citep{vanlaarhoven2017, hoffer2018norm, li2020exponential}.
 The normalizing $||\theta||$ term is included to counteract the inflation in parameter size over time typical to RL~\citep{lyle2024disentangling}, which can make raw $||\Delta\theta||$ grow over time while the real impact of this change shrinks.
 
 We implement this metric as $C$, where $T_C$ is the period over which parameter change is measured and $k$ is a cosmetic scaling constant:
 $$
-C = k\frac{||\theta_{t} - \theta_{t-T_C}||}{T_C||\theta_t||}
+C \equiv k\frac{||\theta_{t} - \theta_{t-T_C}||}{T_C||\theta_t||}.
 $$
 We choose to measure relative parameter change over a window $T_C$ instead of over a single timestep like previous literature~\citep{vanlaarhoven2017, hoffer2018norm, li2020exponential} to better examine directed parameter change as opposed to random parameter movement. Additionally, to provide a smoother, more monotonic signal, we track an exponential moving average (EMA) of window size $W_C$ many $C$ snapshots. Snapshots are taken every $T_{cp}$ (checkpoint period) steps, and each score compares the current snapshot against the one taken $T_C$ earlier.
 
@@ -32,20 +32,20 @@ We choose to measure relative parameter change over a window $T_C$ instead of ov
 \label{subsec:agent-neuron-conflict}
 While $C$ acts as the governing valve over the time and rate of neuron splitting, agent-neuron conflict (ANC) determines which neurons are given splitting priority. Abstractly, we measure how much a given agent disagrees with the direction of a given shared neuron's gradient update and prioritize splitting agent-neuron pairs with the greatest such disagreement.
 
-In practice, this boils down to an application of PCGrad's~\citep{yu2020pcgrad} definition of gradient conflict at the neuron level, with a couple of tweaks. Defining $\phi_{k,j}$ as agent $k$'s update to neuron $j$, we measure the directional disagreement of $\phi_{k,j}$ and the mean of all $\phi_{i,j}$ where $i \neq k$ (the leave-one-out, or LOO, mean) via cosine similarity. While inspired by GradPS's neuron gradient conflict metric~\citep{qin2025gradps}, our measure computes a value per agent per neuron (rather than simply per neuron) and uses cosine similarity between gradient vectors (rather than sign agreement between scalar gradient probes) among other differences.
+In practice, this boils down to an application of PCGrad's~\citep{yu2020pcgrad} definition of gradient conflict at the neuron level, with a couple of minor adjustments. Defining $\phi_{k,j}$ as agent $k$'s update to neuron $j$, we measure the directional disagreement of $\phi_{k,j}$ and the mean of all $\phi_{i,j}$ where $i \neq k$ (the leave-one-out, or LOO, mean) via cosine similarity. While inspired by GradPS's neuron gradient conflict metric~\citep{qin2025gradps}, our measure computes a value per agent per neuron (rather than simply per neuron) and uses cosine similarity between gradient vectors (rather than sign agreement between scalar gradient probes) among other differences.
 
-Concretely, we define $\psi_{k,j}$ as the raw directional disagreement of agent $k$ on neuron $j$, with number of agents $N$ and numerical stability constant $\epsilon$:
+Concretely, we define $\psi_{k,j}$ as the raw directional disagreement of agent $k$ on neuron $j$, with number of agents $N$ and numerical stability constant $\epsilon > 0$:
 $$
-\psi_{k,j} = \frac{\langle \phi_{k,j}, \text{loo-mean} \rangle}{||\phi_{k,j}||\cdot ||\text{loo-mean}|| + \epsilon},$$ $$
-\textit{where } \text{loo-mean}=\frac{\sum_{i \neq k} \phi_{i,j}}{N-1}
-$$
+\psi_{k,j} \equiv \frac{\langle \phi_{k,j}, \text{loo-mean} \rangle}{||\phi_{k,j}||\cdot ||\text{loo-mean}|| + \epsilon},$$ $$
+\textit{where } \text{loo-mean}\equiv\frac{\sum\limits_{i \neq k}^N \phi_{i,j}}{N-1}
+.$$
 $\psi$ works well as a signal for split prioritization for healthy neurons, but the phenomenon of dead neurons, neurons that the network has stopped using and that receive near-zero gradient updates~\citep{sokar2023dormant}, confounds the measure. Updates these neurons receive are little more than numerical noise, and high dimensional random vectors are statistically biased towards orthogonality, yielding $\psi$ values near $0$. This middle-of-the-pack value prioritizes splitting dead neurons, for which splitting is unlikely to help any agent, above some live neurons, so we employ a gradient magnitude gate to lower the conflict scores of dead neurons.
 
-With this gate and a cosmetic remapping of $\psi$ to $[0,1]$, a final ANC score is given by $\Gamma$, with gradient magnitude floor $f$:
+With this gradient magnitude gate and a cosmetic remapping of $\psi$ to $[0,1]$, a final ANC score is given by $\Gamma$, with gradient magnitude floor $f$:
 $$
-\Gamma_{k,j} =\frac{1}{2}(1-\psi_{k,j})\cdot \text{min}(1,\frac{||\phi_{k,j}||}{f})
+\Gamma_{k,j} \equiv\frac{1}{2}(1-\psi_{k,j})\cdot \text{min}(1,\frac{||\phi_{k,j}||}{f}).
 $$
-$\Gamma$ gives the ANC score for a single update; we track an EMA of this score over a window of $W_A$ many updates to provide a more consistent signal.
+$\Gamma$ gives the ANC score for a single update; we track an EMA of this score over a window of $W_A$ updates to provide a more consistent signal.
 
 \subsection{\shatternet}
 \label{subsec:shatternet}
@@ -55,6 +55,6 @@ At the onset of training, all agents remain fully parameter sharing throughout a
 
 Linearly mapping the ANC score range ($[0,1]$) to the interval $[C_e, C_s]$, where $C_e$ is a $C$-score less than $C_s$, gives a mechanism by which splitting eligibility is determined for agent-neuron pairs. Any agent-neuron pair with an ANC score greater than or equal to the value the current $C$-score maps to under this mapping is eligible to shatter.
 
-Not all eligible agent-neuron pairs, however, are permitted to split at any given split checkpoint. A rate hyperparameter, $R$, determines the maximum percentage of each agent's decoder neurons that may split per checkpoint (applied per agent). If there exist more eligible agent-neuron pairs than $R$ permits to split, the pairs with the highest ANC scores are prioritized.
+Not all eligible agent-neuron pairs, however, are permitted to split at any given split checkpoint. A rate hyperparameter, $R$, determines the maximum percentage of each agent's neurons that may split per checkpoint (applied per agent). If there exist more eligible agent-neuron pairs than $R$ permits to split, the pairs with the highest ANC scores are prioritized.
 
 Splitting continues as long as there are eligible agent-neuron pairs or $P_{\max}$, the maximum percentage of total agent-neuron pairs allowed to split, is hit. With $P_{\max}$ hit, the network is most minimally shared across agents, granting agents their maximal ability to specialize as late training is entered. The hyperparameter values used for every reported run are listed in \Cref{app:shatternet-hparams}.

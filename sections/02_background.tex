@@ -2,7 +2,7 @@
 \label{sec:background}
 
 \textbf{Dec-POMDPs} \\
-We consider the space of problems describable as Dec-POMDPs~\citep{bernstein2002complexity, oliehoek2016concise}, which are specified via an 8-tuple:
+We consider the space of problems describable as Decenralized Partially Observable Markov Decision Processes (Dec-POMDPs)~\citep{bernstein2002complexity, oliehoek2016concise}, which are specified via an 8-tuple:
 $$
 \mathcal{M} = \langle \mathcal{D}, \mathcal{S}, \{\mathcal{A}_i\}_{i \in \mathcal{D}}, T, R, \{\mathcal{O}_i\}_{i \in \mathcal{D}}, O, \gamma \rangle,
 $$
@@ -12,7 +12,7 @@ A solution to a Dec-POMDP is considered to be parameter sharing (PS) if $\theta_
 \textbf{Gradient Conflict} \\
 Gradient conflict describes the agreement between multiple gradient updates to a network or network element. First applied in continual learning by Lopez-Paz and Ranzato~\citep{lopezpaz2017gem}, the metric was quickly adopted by researchers in multi-task learning (MTL)~\citep{crawshaw2020survey}, where a single agent attempts to learn multiple tasks.
 
-In PCGrad~\citep{yu2020pcgrad}, an MTL work, Yu et al. define gradient updates $g_i$ and $g_j$ to be in conflict when:
+In PCGrad~\citep{yu2020pcgrad}, one such work, Yu et al. define gradient updates $g_i$ and $g_j$ to be in conflict when:
 $$
 \cos \phi_{ij} < 0 \textit{ where } \phi_{ij} \textit{ is the angle between } g_i \textit{ and } g_j
 $$
