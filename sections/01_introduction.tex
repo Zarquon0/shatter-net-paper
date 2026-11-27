@@ -16,8 +16,4 @@ Several partial or masked PS strategies have been proposed to increase the poten
 
 This temporal mismatch motivates \shatternet. \shatternet attempts to have it both ways, reaping the bulk of the rewards of PS by keeping agents fully parameter-shared during early training while indulging in the benefits specialization provides by allowing agents to break away and form independent networks mid-training. Specifically, \shatternet monitors training progress through a parameter-change-based convergence score, which conditions a neuron splitting strategy that allows shared neurons to break off into per-agent networks. Neurons with greater gradient conflict are prioritized by this splitting process. Split neurons never rejoin the shared network, allowing agents' independent networks to grow monotonically with time. Through testing via MaMuJoCo benchmarks, \shatternet is shown to match or exceed the performance of existing PS strategies on problems of continuous control.
 
-Concretely, we contribute:
-\begin{enumerate}
-    \item An implementation of a novel type of PS strategy, whereby parameter sharing relations between agents are permanently altered as training proceeds to address changing learning needs over time.
-    \item Empirical validation of this strategy's ability to compete with or outperform existing PS schemes on problems of continuous robotic control.
-\end{enumerate}
+Concretely, we contribute an implementation of a novel type of PS strategy, whereby parameter sharing relations between agents are permanently altered as training proceeds to address changing learning needs over time, and empirical validation of this strategy's ability to compete with or outperform existing PS schemes on problems of continuous robotic control.
