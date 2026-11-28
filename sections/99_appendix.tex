@@ -163,13 +163,9 @@ Ant-4x2 & $4\times2$ &
 Coupled-HalfCheetah-4x3 & $4\times3$ &
   Two tendon-linked cheetahs; one agent per leg &
   Non-default factorization (ships only \texttt{1p1}); widths $(22,16,22,16)$
-  padded to 22. See tendon remark below. \\
-Swimmer-24x1 & $24\times1$ &
-  One agent per rotor joint of a 24-joint planar chain &
-  Procedurally generated (\texttt{ManySegmentSwimmer}); homogeneous. Wrapper
-  restores planar-root globals that upstream omits. \\
-Ant-24x1 & $24\times1$ &
-  One agent per joint of a 24-joint segmented ant &
+  padded to 22. \\
+Ant-24x4 & $24\times4$ &
+  One agent per segment of a 24-segment ant, where each segment contains two legs of two joints &
   Procedurally generated (\texttt{ManySegmentAnt}); \texttt{ctrl\_cost\_weight}
   rescaled to $1/24$ so control cost does not grow with segment count. \\
 \midrule
@@ -317,7 +313,7 @@ isolates the sharing mechanism.
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Baseline strategy hyperparameter}
+\caption{Baseline strategy hyperparameters}
 \label{tab:baseline-hparams}
 \begin{tabular}{@{}l p{0.40\columnwidth} p{0.26\columnwidth}@{}}
 \toprule
