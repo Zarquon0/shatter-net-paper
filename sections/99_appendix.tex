@@ -191,6 +191,24 @@ Squid-20x1 & $20\times1$ &
 \subsection{Custom environments}
 \label{sec:custom-envs}
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/humanoid_bimodality.png}
+\caption{Humanoid-17x1 per-seed final returns on FuPS and NoPS, illustrating a take-off/stuck bimodality. Both strategies populate both
+clusters, indicating the bimodality is a property of the environment rather than of the
+sharing strategy.}
+\label{fig:humanoid-bimodality}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/swimmer_eval_iqm.png}
+\caption{ManySegmentSwimmer-24x1 eval returns (IQM, 95\% bootstrap CI over seeds).
+FuPS freezes in place while NoPS and \shatternet both learn to swim and finish
+statistically tied.}
+\label{fig:swimmer-eval}
+\end{figure}
+
 Early experimentation on stock MaMuJoCo scenarios showed that differences between
 PS strategies are hard to resolve at small agent counts. The standard set offers
 only four high-agent-count bodies: Humanoid, Humanoid Standup, ManySegmentSwimmer,
@@ -214,24 +232,6 @@ this is particularly acute. As \Cref{fig:swimmer-eval} shows, FuPS collapses to 
 frozen policy while NoPS and \shatternet both learn to swim. \shatternet recovers,
 but we chose to study it on homogeneous bodies where the freeze pathology is less
 dominant, so that FuPS is a genuine competitor rather than a degenerate one.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figures/humanoid_bimodality.png}
-\caption{Humanoid-17x1 per-seed final returns on FuPS and NoPS, illustrating a take-off/stuck bimodality. Both strategies populate both
-clusters, indicating the bimodality is a property of the environment rather than of the
-sharing strategy.}
-\label{fig:humanoid-bimodality}
-\end{figure}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figures/swimmer_eval_iqm.png}
-\caption{ManySegmentSwimmer-24x1 eval returns (IQM, 95\% bootstrap CI over seeds).
-FuPS freezes in place while NoPS and \shatternet both learn to swim and finish
-statistically tied.}
-\label{fig:swimmer-eval}
-\end{figure}
 
 To obtain high-agent-count bodies that avoid the Humanoid and Swimmer pathologies
 above, we built four custom bodies, each generated parametrically from a

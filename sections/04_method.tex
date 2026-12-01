@@ -1,6 +1,13 @@
 \section{Progress-Dependent Parameter Sharing}
 \label{sec:method}
 
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/shatter_detailed.png}
+    \caption{\textbf{\shatternet Overview.} Agents are initialized with shared parameters. As training progresses, the loop on the left runs repeatedly (as the helical arrow indicates), checking the current $C$ score, thresholding against $\Gamma$'s range, and splitting agent-neuron pairs accordingly. Not pictured are the effects of the rate hyperparameter, which set a limit on the amount of agent-neuron pairs allowed to split at any checkpoint, and of the split cap hyperaparameter, which limits the total number of agent-neuron pairs allowed to split.}
+    \label{fig:shatternet-overview}
+\end{figure*}
+
 In this section, we outline \shatternet, a parameter sharing strategy designed to capitalize on the upsides of both full PS and full independence by splitting a shared network's neurons into per-agent clones as training progresses. \Cref{subsec:progress-tracking,subsec:agent-neuron-conflict} motivate and explain $C$-score and agent-neuron conflict, the measures used to control the neuron splitting process. \Cref{subsec:shatternet} describes how these measures in addition to a handful of hyperparameters come together to carry out \shatternet's splitting procedure.
 
 \subsection{Progress Tracking}

@@ -3,9 +3,9 @@
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\columnwidth]{figures/shatter_diagram.png}
-  \caption{Overview of \shatternet. All agent networks initially share all parameters with one another. As training progresses, agents' neurons are gradually enabled to split from the shared network via a conflict scoring mechanism until all agents' networks are fully independent.}
-  \label{fig:shatternet-overview}
+  \includegraphics[width=\columnwidth]{figures/shatter_simple.png}
+  \caption{\textbf{Central idea of \shatternet.} Agent networks initially share all parameters with one another. As training progresses, agents' neurons are gradually enabled to split from the shared network until all agents' networks are fully independent.}
+  \label{fig:shatternet-idea}
 \end{figure}
 
 In recent years, Multi-Agent Reinforcement Learning (MARL) has been shown to be an effective method for controlling robotic agents~\citep{gupta2017cooperative, kurin2020amorpheus, peng2021facmac}. The large, centralized networks required for single agent methods work well for controlling relatively simple robotic systems but scale poorly as the number of system actuators increases; assigning individual actuators or groups of actuators their own controlling network effectively factorizes the problem to limit its complexity, granting MARL an upper hand~\citep{huang2020smp, kurin2020amorpheus, peng2021facmac}. MARL, however, brings its own set of challenges to contend with. Non-stationarity confounds consistent learning, low sample-efficiency slows training, and requiring a distinct controller per agent hampers scalability~\citep{hernandezleal2019survey, papoudakis2019nonstationarity}.

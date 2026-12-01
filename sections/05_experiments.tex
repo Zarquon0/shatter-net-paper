@@ -25,6 +25,16 @@ Here, we evaluate \shatternet on a collection of continuous control benchmarks a
 \subsection{Performance Evaluation}
 \label{subsec:performance}
 
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/heterogeneity_analysis.png}
+    \caption{\textbf{\shatternet, FuPS, and NoPS performance in environments across a range of agent-heterogeneity.}
+    This comparison over these environments (Ant-24x4, whose legs are homogeneous,
+    GradientCentipede-17x1, whose agents differ smoothly in geometry and strength, and MixedMorphologyWalker-17x1, whose agents differ
+    structurally) help elucidate what brings about \shatternet's success. An image of Ant-8x4 is pictured here instead of Ant-24x4 due to Ant-24x4's excessive length.}
+    \label{fig:heterogeneity}
+\end{figure*}
+
 Our examination of \shatternet's performance against baseline PS strategies is illustrated in \Cref{fig:main-panel}. Our results demonstrate that \shatternet performs on par with or better than the baseline strategies on all test environments.
 
 With our eight selected environments, we can consider four categories of environments: heterogeneous low agent count (HalfCheetah-6x1, Walker2d-3x2), heterogeneous high agent count (GradientCentipede-17x1, FootedStrider-16x1), homogeneous low agent count (Ant-4x2, CoupledHalfCheetah-4x3), and homogeneous high agent count (Squid-20x1, Ant-24x4). Comparing the low agent count environments to the high agent count ones, it appears that lower agent counts bring about less spread between strategies, with most strategies' performance across 20 seeds too similar to statistically distinguish (the exception being HalfCheetah-6x1), while higher agent counts produce more performance diversity.
@@ -36,12 +46,9 @@ Comparing the heterogeneous environments to the homogeneous ones, however, is mo
 
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=\textwidth]{figures/heterogeneity_analysis.png}
-    \caption{\textbf{\shatternet, FuPS, and NoPS performance in environments across a range of agent-heterogeneity.}
-    This comparison over these environments (Ant-24x4, whose legs are homogeneous,
-    GradientCentipede-17x1, whose agents differ smoothly in geometry and strength, and MixedMorphologyWalker-17x1, whose agents differ
-    structurally) help elucidate what brings about \shatternet's success. An image of Ant-8x4 is pictured here instead of Ant-24x4 due to Ant-24x4's excessive length.}
-    \label{fig:heterogeneity}
+    \includegraphics[width=\textwidth]{figures/ablation_panel.png}
+    \caption{\textbf{\shatternet performance on GradientCentipede-17x1 across variations of three hyperparameters.} The trends these graphs reflect demonstrate that \shatternet is largely insensitive to moderate changes to these parameters.}
+    \label{fig:ablation}
 \end{figure*}
 
 The effect of agent heterogeneity on \shatternet's performance can be understood most easily by examining the behavior of FuPS and NoPS on environments of varying agent heterogeneity.
@@ -54,13 +61,6 @@ With GradientCentipede, sitting at a point between these two extremes on the het
 
 \subsection{Ablation Studies}
 \label{subsec:ablations}
-
-\begin{figure*}[t]
-    \centering
-    \includegraphics[width=\textwidth]{figures/ablation_panel.png}
-    \caption{\textbf{\shatternet performance on GradientCentipede-17x1 across variations of three hyperparameters.} The trends these graphs reflect demonstrate that \shatternet is largely insensitive to moderate changes to these parameters.}
-    \label{fig:ablation}
-\end{figure*}
 
 We performed ablation studies on three of \shatternet's key parameters to determine their effects on the strategy's performance: $C_s$ ($C$-score threshold to begin splitting), $R$ (maximum split rate), and $P_{\max}$ (maximum percentage of total agent-neuron pairs allowed to split).\footnote{See  \Cref{app:shatternet-hparams} for more details on \shatternet hyperparameters.} We chose to perform these studies on GradientCentipede-17x1 given the environment's reasonable cross-seed stability and \shatternet's strong relative performance on it.
 
