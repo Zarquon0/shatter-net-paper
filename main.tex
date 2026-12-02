@@ -26,6 +26,11 @@
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\textfraction}{0.07}        % require only >=7% text on a page with floats
 
+% Let a short column end with slack at its bottom rather than stretching a gap
+% between paragraphs to reach an equal height (the twocolumn \flushbottom default
+% produced such a gap on a float-heavy appendix page).
+\raggedbottom
+
 \input{macros}
 
 \title{ShatterNet: Progress-Dependent Parameter Sharing for Multi-Agent Reinforcement Learning}

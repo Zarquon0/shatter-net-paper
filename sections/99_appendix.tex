@@ -342,6 +342,34 @@ Prism & common spectrum ratio    & 0.5 \\
 \end{tabular}
 \end{table}
 
+% Table 5 (ShatterNet hyperparameters) is declared here, late on p.13, so this
+% full-width float lands at the top of the following page with its section (D)
+% rather than being deferred to a lone float page at the end.
+\begin{table*}[t]
+\centering
+\small
+\caption{\shatternet hyperparameters.}
+\label{tab:shatternet-hparams}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Symbol & Meaning & Config field & Value \\
+\midrule
+$k$        & $C$-score scale         & \texttt{conv\_scale\_k}        & $10^{7}$ \\
+$T_C$      & parameter-change lag    & \texttt{conv\_lag\_steps}      & $150{,}000$ \\
+$W_C$      & $C$-score EMA window    & \texttt{conv\_ema\_window}     & 5 \\
+$T_{cp}$   & split checkpoint period & \texttt{split\_interval\_steps}& $50{,}000$ \\
+$W_A$      & ANC EMA window          & \texttt{dissent\_ema\_window}  & 200 \\
+---        & ANC update frequency    & \texttt{dissent\_update\_freq} & 1 \\
+$f$        & gradient-magnitude floor& \texttt{dissent\_gate\_floor}  & $10^{-6}$ \\
+$\epsilon$ & cosine guard            & \texttt{dissent\_eps}          & $10^{-8}$ \\
+$C_s$      & split-start score       & \texttt{split.start\_score}    & 10.0 \\
+$C_e$      & split-end score         & \texttt{split.end\_score}      & 4.0 \\
+$R$        & max \% of each agent's decoder neurons split per checkpoint & \texttt{split.rate\_frac} & 0.05 (5\%) \\
+$P_{\max}$  & split cap               & \texttt{split.cap}             & 1.0 (100\%) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
 \paragraph{Provenance of the baseline defaults.} When reimplementing each
 strategy we referenced its original source for both mechanism and defaults.
 SePS's values are the SePS repository's own configuration defaults;
@@ -368,31 +396,6 @@ the threshold
 and at most $R$, a percentage of each agent's decoder neurons, may split per
 checkpoint, highest ANC first. We use $R = 5\%$; the rate ablation in
 \Cref{fig:ablation} shows performance is largely insensitive to this choice across the range we tested.
-
-\begin{table*}[t]
-\centering
-\small
-\caption{\shatternet hyperparameters.}
-\label{tab:shatternet-hparams}
-\begin{tabular}{@{}llll@{}}
-\toprule
-Symbol & Meaning & Config field & Value \\
-\midrule
-$k$        & $C$-score scale         & \texttt{conv\_scale\_k}        & $10^{7}$ \\
-$T_C$      & parameter-change lag    & \texttt{conv\_lag\_steps}      & $150{,}000$ \\
-$W_C$      & $C$-score EMA window    & \texttt{conv\_ema\_window}     & 5 \\
-$T_{cp}$   & split checkpoint period & \texttt{split\_interval\_steps}& $50{,}000$ \\
-$W_A$      & ANC EMA window          & \texttt{dissent\_ema\_window}  & 200 \\
----        & ANC update frequency    & \texttt{dissent\_update\_freq} & 1 \\
-$f$        & gradient-magnitude floor& \texttt{dissent\_gate\_floor}  & $10^{-6}$ \\
-$\epsilon$ & cosine guard            & \texttt{dissent\_eps}          & $10^{-8}$ \\
-$C_s$      & split-start score       & \texttt{split.start\_score}    & 10.0 \\
-$C_e$      & split-end score         & \texttt{split.end\_score}      & 4.0 \\
-$R$        & max \% of each agent's decoder neurons split per checkpoint & \texttt{split.rate\_frac} & 0.05 (5\%) \\
-$P_{\max}$  & split cap               & \texttt{split.cap}             & 1.0 (100\%) \\
-\bottomrule
-\end{tabular}
-\end{table*}
 
 \subsection{Implementation details}
 
